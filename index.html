@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="OxySim v2.0 – Advanced Silicon Oxidation Simulator with Deal-Grove and Massoud models, 3D wafer visualization, and multi-stage oxidation support.">
+  <title>OxySim v2.0 – Advanced Silicon Oxidation Simulator</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <h1>OxySim</h1>
+    <p class="subtitle">Oxidation Simulator for Oxide Growth</p>
+    <div class="model-badges">
+      <span>Deal-Grove Model (1965)</span>
+      <span>Massoud Model (1985)</span>
+      <span>x₀² + A·x₀ = B·(t + τ)</span>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <div class="main-container">
+
+    <!-- LEFT: Input Panel -->
+    <aside class="panel input-panel" id="inputPanel">
+      <div class="panel-header">
+        <span class="icon">⚙️</span>
+        <h2>Configuration</h2>
+      </div>
+
+      <!-- Model Selection -->
+      <div class="section">
+        <label class="section-label">Oxidation Model</label>
+        <div class="toggle-group">
+          <button class="toggle-btn model-btn active" data-model="dealgrove" id="modelDG">Deal-Grove</button>
+          <button class="toggle-btn model-btn" data-model="massoud" id="modelMassoud">Massoud</button>
+        </div>
+      </div>
+
+      <!-- Mode Selection -->
+      <div class="section">
+        <label class="section-label">Simulation Mode</label>
+        <div class="toggle-group">
+          <button class="toggle-btn mode-btn active" data-mode="single" id="modeSingle">Single Stage</button>
+          <button class="toggle-btn mode-btn" data-mode="multi" id="modeMulti">Multi-Stage</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Wafer Configuration -->
+      <div class="section">
+        <label class="section-label">Wafer Configuration</label>
+
+        <div class="form-group">
+          <label>Crystal Orientation</label>
+          <div class="toggle-group triple">
+            <button class="toggle-btn orient-btn active" data-orient="100" id="orient100">⟨100⟩</button>
+            <button class="toggle-btn orient-btn" data-orient="111" id="orient111">⟨111⟩</button>
+            <button class="toggle-btn orient-btn" data-orient="110" id="orient110">⟨110⟩</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Wafer Diameter</label>
+          <select id="waferSize">
+            <option value="100">4″ (100 mm)</option>
+            <option value="150">6″ (150 mm)</option>
+            <option value="200" selected>8″ (200 mm)</option>
+            <option value="300">12″ (300 mm)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Single-Stage Process Parameters -->
+      <div class="section" id="singleStageParams">
+        <label class="section-label">Process Parameters</label>
+
+        <div class="form-group">
+          <label style="display:flex; justify-content:space-between; align-items:center;">
+            Temperature
+            <span class="inline-input-wrapper"><input type="number" id="tempInput" value="1000" min="700" max="1200"
+                step="1"> °C</span>
+          </label>
+          <input type="range" id="tempSlider" min="700" max="1200" value="1000" step="10">
+        </div>
+
+        <div class="form-group">
+          <label>Oxidation Type</label>
+          <div class="toggle-group">
+            <button class="toggle-btn ox-btn active" data-ox="dry" id="oxDry">🔥 Dry O₂</button>
+            <button class="toggle-btn ox-btn" data-ox="wet" id="oxWet">💧 Wet H₂O</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label style="display:flex; justify-content:space-between; align-items:center;">
+            Gas Pressure
+            <span class="inline-input-wrapper"><input type="number" id="pressInput" value="1.0" min="0.1" max="10"
+                step="0.1"> atm</span>
+          </label>
+          <input type="range" id="pressSlider" min="0.1" max="10" value="1" step="0.1">
+        </div>
+
+        <div class="form-group">
+          <label>Compute Goal</label>
+          <div class="toggle-group">
+            <button class="toggle-btn compute-btn active" data-compute="time" id="computeTimeBtn">Input Time</button>
+            <button class="toggle-btn compute-btn" data-compute="thickness" id="computeThickBtn">Target
+              Thickness</button>
+          </div>
+        </div>
+
+        <div class="form-group" id="timeInputGroup">
+          <label style="display:flex; justify-content:space-between; align-items:center;">
+            Oxidation Time
+            <span class="inline-input-wrapper"><input type="number" id="timeInput" value="5.0" min="0.1" max="100"
+                step="0.1"> hr</span>
+          </label>
+          <input type="range" id="timeSlider" min="0.1" max="100" value="5" step="0.1">
+        </div>
+
+        <div class="form-group hidden" id="targetThickGroup">
+          <label style="display:flex; justify-content:space-between; align-items:center;">
+            Target Thickness
+            <span class="inline-input-wrapper"><input type="number" id="targetThickInput" value="150" min="1" max="5000"
+                step="1"> nm</span>
+          </label>
+          <input type="range" id="targetThickSlider" min="1" max="2500" value="150" step="1">
+        </div>
+
+        <div class="form-group">
+          <label>Initial Oxide Thickness (µm)</label>
+          <input type="number" id="initOxide" value="0" min="0" max="10" step="0.001" placeholder="0 = bare wafer">
+        </div>
+      </div>
+
+      <!-- Multi-Stage Builder -->
+      <div class="section hidden" id="multiStageBuilder">
+        <label class="section-label">Multi-Stage Pipeline</label>
+        <div id="stageList"></div>
+        <button class="btn-add-stage" id="btnAddStage">+ Add Stage</button>
+        <div class="form-group" style="margin-top:10px;">
+          <label>Initial Oxide Thickness (µm)</label>
+          <input type="number" id="multiInitOxide" value="0" min="0" max="10" step="0.001" placeholder="0 = bare wafer">
+        </div>
+      </div>
+
+      <div class="divider"></div>
+      <button class="btn-run" id="btnRun">▶ &nbsp; Run Simulation</button>
+    </aside>
+
+    <!-- CENTER: Visualization + Charts -->
+    <main class="center-panel">
+      <!-- 3D Visualization -->
+      <div class="panel viz-panel">
+        <div class="viz-header">
+          <div class="tab-group viz-tabs">
+            <button class="tab-btn active" data-viz="cross" id="tabCross">🔬 Cross-Section 3D</button>
+            <button class="tab-btn" data-viz="top" id="tabTop">🔵 Wafer Top View</button>
+          </div>
+          <div class="anim-controls">
+            <button class="btn-icon" id="btnPlayPause" title="Play/Pause Animation">▶</button>
+            <select id="animSpeed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="5">5×</option>
+            </select>
+          </div>
+        </div>
+        <div class="viz-content">
+          <div id="crossSectionContainer" class="viz-canvas-container"></div>
+          <div id="topDownContainer" class="viz-canvas-container hidden">
+            <canvas id="topDownCanvas"></canvas>
+          </div>
+          <div class="viz-info">
+            <span class="viz-label" id="vizThickness">Thickness: — nm</span>
+            <span class="viz-label" id="vizTime">Time: 0.00 hr</span>
+            <span class="viz-label" id="vizRegime">Regime: —</span>
+            <span class="viz-label" id="vizColor">Color: —</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="panel chart-panel">
+        <div class="tab-group chart-tabs">
+          <button class="tab-btn active" data-chart="thickness" id="chartTabThickness">📈 Thickness vs Time</button>
+          <button class="tab-btn" data-chart="rate" id="chartTabRate">📊 Growth Rate</button>
+          <button class="tab-btn" data-chart="compare" id="chartTabCompare">🔄 Model Compare</button>
+        </div>
+        <div class="chart-content">
+          <div class="chart-wrapper active" id="thicknessChartWrap">
+            <canvas id="thicknessChart"></canvas>
+          </div>
+          <div class="chart-wrapper" id="rateChartWrap">
+            <canvas id="rateChart"></canvas>
+          </div>
+          <div class="chart-wrapper" id="compareChartWrap">
+            <div
+              style="display:flex; flex-direction:column; height:100%; gap:15px; overflow-y:auto; padding-right:5px;">
+              <div style="flex:1; min-height: 220px;"><canvas id="compareChart"></canvas></div>
+              <div style="flex:1; min-height: 220px;"><canvas id="compareRateChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT: Results -->
+    <aside class="panel results-panel" id="resultsPanel">
+      <div class="panel-header">
+        <span class="icon">📊</span>
+        <h2>Results</h2>
+      </div>
+
+      <!-- Primary Result -->
+      <div class="result-hero">
+        <div class="result-thickness" id="resThickness">—</div>
+        <div class="result-unit" id="resUnitLabel">nm</div>
+        <div class="unit-toggle">
+          <button class="unit-btn" data-unit="A">Å</button>
+          <button class="unit-btn active" data-unit="nm">nm</button>
+          <button class="unit-btn" data-unit="um">µm</button>
+        </div>
+      </div>
+
+      <!-- Oxide Color -->
+      <div class="color-display">
+        <div class="color-swatch" id="colorSwatch"></div>
+        <div>
+          <div class="color-name" id="colorName">Silicon (bare)</div>
+          <div style="font-size:0.7rem; color:var(--text-muted)">Thin-film interference color</div>
+        </div>
+      </div>
+
+      <!-- Growth Regime -->
+      <div class="regime-indicator" id="regimeIndicator">
+        <span class="regime-dot"></span>
+        <span class="regime-text" id="regimeText">Awaiting simulation</span>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Rate Constants -->
+      <div class="section">
+        <label class="section-label">Rate Constants</label>
+        <div class="result-grid">
+          <div class="result-card">
+            <div class="rc-label">B (Parabolic)</div>
+            <div class="rc-value" id="resB">—</div>
+            <div class="rc-unit">µm²/hr</div>
+          </div>
+          <div class="result-card">
+            <div class="rc-label">B/A (Linear)</div>
+            <div class="rc-value" id="resBA">—</div>
+            <div class="rc-unit">µm/hr</div>
+          </div>
+          <div class="result-card">
+            <div class="rc-label">A</div>
+            <div class="rc-value" id="resA">—</div>
+            <div class="rc-unit">µm</div>
+          </div>
+          <div class="result-card">
+            <div class="rc-label">τ (Time Offset)</div>
+            <div class="rc-value" id="resTau">—</div>
+            <div class="rc-unit">hr</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Arrhenius Parameters -->
+      <div class="section">
+        <label class="section-label clickable" id="arrheniusToggle">Arrhenius Parameters ▾</label>
+        <div id="arrheniusSection">
+          <table class="arr-table">
+            <tr>
+              <td>B₀</td>
+              <td id="arrB0">—</td>
+              <td>µm²/hr</td>
+            </tr>
+            <tr>
+              <td>Eₐ(B)</td>
+              <td id="arrEaB">—</td>
+              <td>eV</td>
+            </tr>
+            <tr>
+              <td>(B/A)₀</td>
+              <td id="arrBA0">—</td>
+              <td>µm/hr</td>
+            </tr>
+            <tr>
+              <td>Eₐ(B/A)</td>
+              <td id="arrEaBA">—</td>
+              <td>eV</td>
+            </tr>
+            <tr>
+              <td>T</td>
+              <td id="arrTempK">—</td>
+              <td>K</td>
+            </tr>
+            <tr>
+              <td>P</td>
+              <td id="arrPress">—</td>
+              <td>atm</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Multi-stage results -->
+      <div class="section hidden" id="multiStageResults">
+        <label class="section-label">Stage-by-Stage Results</label>
+        <div id="stageResultsList"></div>
+      </div>
+
+      <!-- Explanation -->
+      <div class="section">
+        <label class="section-label clickable" id="explanationToggle">What's Happening? ▾</label>
+        <div id="explanationSection">
+          <p class="explanation-text" id="explanationText">
+            Configure parameters and run a simulation to see a detailed physical explanation of the oxidation process.
+          </p>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Education Section -->
+  <section class="education-section" id="educationSection">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="icon">🎓</span>
+        <h2>Understanding Silicon Oxidation</h2>
+      </div>
+
+      <!-- Color Legend -->
+      <div class="color-legend">
+        <h3>SiO₂ Oxide Color Chart (Thin-Film Interference Colors)</h3>
+        <div class="color-strip" id="colorStrip"></div>
+      </div>
+
+      <!-- Formulas -->
+      <div class="formula-section">
+        <h3>Key Equations</h3>
+        <div class="formula-cards">
+          <div class="formula-card">
+            <div class="formula-title">Deal-Grove (Linear-Parabolic)</div>
+            <div class="formula">x₀² + A·x₀ = B·(t + τ)</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-title">Closed-Form Solution</div>
+            <div class="formula">x₀ = (A/2)·[√(1 + 4B(t+τ)/A²) − 1]</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-title">Massoud Enhancement</div>
+            <div class="formula">dx/dt = B/(A+2x) + C₁e⁻ˣ/ᴸ¹ + C₂e⁻ˣ/ᴸ²</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-title">Arrhenius Rate</div>
+            <div class="formula">k = k₀ · exp(−Eₐ / kT)</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-title">Time Offset (τ)</div>
+            <div class="formula">τ = (xᵢ² + A·xᵢ) / B</div>
+          </div>
+          <div class="formula-card">
+            <div class="formula-title">Si Consumption</div>
+            <div class="formula">x_Si = 0.44 × x_SiO₂</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tips -->
+      <div class="tips-section">
+        <h3>Key Concepts for Understanding Oxidation</h3>
+        <div class="tips-grid">
+          <div class="tip-card">
+            <div class="tip-icon">🔥</div>
+            <div class="tip-title">Dry vs Wet Oxidation</div>
+            <div class="tip-text">Wet oxidation (H₂O) is ~4× faster than dry (O₂) due to higher diffusivity of water
+              molecules through SiO₂. Dry produces better quality oxide.</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-icon">🔬</div>
+            <div class="tip-title">Crystal Orientation Effect</div>
+            <div class="tip-text">⟨111⟩ has 1.68× higher linear rate than ⟨100⟩ due to higher surface bond density (more
+              Si atoms available for reaction at the interface).</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-icon">📐</div>
+            <div class="tip-title">Linear → Parabolic Transition</div>
+            <div class="tip-text">Thin oxide: reaction-limited (linear, B/A controls growth). Thick oxide:
+              diffusion-limited (parabolic, B controls). Transition at x ≈ A.</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-icon">⚡</div>
+            <div class="tip-title">Silicon Consumption</div>
+            <div class="tip-text">44% of oxide thickness grows INTO the silicon substrate. Molar volume of SiO₂ is 2.2×
+              that of Si, causing expansion.</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-icon">🌡️</div>
+            <div class="tip-title">Temperature Dependence</div>
+            <div class="tip-text">Both B and B/A follow Arrhenius behavior: exponentially increase with temperature.
+              Higher T = much faster oxidation.</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-icon">📏</div>
+            <div class="tip-title">Thin Oxide Enhancement</div>
+            <div class="tip-text">The Massoud model adds exponential enhancement terms for oxide &lt;30 nm, where
+              Deal-Grove underestimates growth rate.</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-icon">🎨</div>
+            <div class="tip-title">Interference Colors</div>
+            <div class="tip-text">SiO₂ appears colored due to thin-film interference. Light reflecting from top and
+              bottom surfaces interferes, creating thickness-dependent colors.</div>
+          </div>
+          <div class="tip-card">
+            <div class="tip-icon">🔄</div>
+            <div class="tip-title">Multi-Stage Oxidation</div>
+            <div class="tip-text">Real IC processes often use multiple oxidation steps with different conditions. Each
+              stage inherits the final thickness of the previous stage.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    OxySim v2.0 © 2026 &nbsp;·&nbsp; Based on Deal-Grove (J. Appl. Phys. 36, 3770, 1965) &amp; Massoud (J. Electrochem.
+    Soc. 132, 2693, 1985)
+    &nbsp;·&nbsp; IC Fabrication Course Project
+  </footer>
+  <!-- OxyBot: Ask Anything Chat Assistant -->
+  <button id="oxybot-toggle" class="oxybot-toggle" title="Ask OxyBot a question!">
+    <span class="oxybot-icon">🤖</span>
+  </button>
+  <div id="oxybot-container" class="oxybot-container hidden">
+    <div class="oxybot-header">
+      <div class="oxybot-title">
+        <span class="oxybot-icon-small">🤖</span> OxyBot
+      </div>
+      <button id="oxybot-close" class="oxybot-close">×</button>
+    </div>
+    <div id="oxybot-messages" class="oxybot-messages">
+      <div class="bot-msg">Hi! I'm OxyBot, an expert teaching assistant in IC Fabrication. Do you have any questions
+        about Silicon Oxidation, the models, or the simulator?</div>
+    </div>
+    <div class="oxybot-input-area">
+      <input type="text" id="oxybot-input" placeholder="Ask anything about oxidation..." autocomplete="off">
+      <button id="oxybot-send">➤</button>
+    </div>
+  </div>
+
+  <!-- Instruction Manual Modal -->
+  <button id="manual-toggle" class="manual-toggle" title="Instruction Manual">
+    <span class="manual-icon">📖</span>
+  </button>
+  <div id="manual-modal" class="manual-modal hidden">
+    <div class="manual-content">
+      <div class="manual-header">
+        <h2>📖 OxySim v2.0 Instruction Manual</h2>
+        <button id="manual-close" class="manual-close">×</button>
+      </div>
+      <div class="manual-body">
+        <h3>Welcome to OxySim!</h3>
+        <p>OxySim is a web-based, interactive tool designed to help you easily understand and simulate the <strong>thermal oxidation of silicon</strong>. This is one of the most crucial foundational steps in manufacturing computer chips (IC Fabrication), acting as an insulating layer or a protective mask.</p>
+        
+        <h3>⚙️ Standard Operation: Step-by-Step Guide</h3>
+        <p>Follow these detailed instructions to run a successful simulation:</p>
+        <ul style="padding-left: 1.5rem; line-height: 1.7;">
+          <li><strong>Step 1: Choose Your Oxidation Process</strong><br>
+            On the left-hand panel, select your required conditions. You must choose between two main types of oxidants:
+            <ul style="padding-left: 1.5rem; margin-top: 5px; list-style-type: square; margin-bottom: 5px;">
+              <li><strong>Dry O₂:</strong> Pure oxygen gas is pumped into the furnace. This results in much slower growth, but it produces an extremely high-quality, dense oxide layer with excellent electrical properties. <em>(Typically used for critical layers like Gate Oxides)</em>.</li>
+              <li><strong>Wet H₂O (Steam):</strong> Water vapor is used. Water molecules are much smaller and diffuse far more rapidly through existing oxide than pure O2. This results in much faster growth, but the oxide is slightly less dense. <em>(Typically used for thick masking or field isolation layers)</em>.</li>
+            </ul>
+          </li>
+          <li><strong>Step 2: Set Furnace Temperature and Time</strong><br>
+             Choose a <strong>Temperature</strong> (usually between 800°C–1200°C) and an <strong>Oxidation Time</strong>. Thermal oxidation is an <em>Arrhenius process</em>, meaning higher temperatures exponentially increase the chemical reaction rate and the speed of growth!
+          </li>
+          <li><strong>Step 3: Advanced: Multi-Stage Oxidation</strong><br>
+            Most basic processes use a single stage. However, real industrial chip fabrication often pushes wafers through multiple sequential steps to balance speed and quality (e.g., <em>10 minutes Dry → 2 hours Wet → 10 minutes Dry</em>). You can simulate this by clicking the <strong>"Multi-Stage"</strong> toggle button and adding specific stages!
+          </li>
+          <li><strong>Step 4: Execute the Physics Engine</strong><br>
+            Click the large <strong>"Run Simulation"</strong> button. The engine will instantly calculate the exact nanometer thickness of the SiO₂ layer grown. Under the hood, it solves the complex mathematical equations dictated by the chosen physics model.
+          </li>
+          <li><strong>Step 5: Inspect the 3D Visualization</strong><br>
+            Observe the interactive 3D wafer in the center! The hovering red line represents an <em>ellipsometer laser</em>—a tool used to optically scan the wafer thickness. You will see the top oxide layer precisely reflect the actual <strong>thin-film interference color</strong> (like Blue, Yellow-Green, or Magenta) that a real engineer would see under a microscope in the cleanroom!
+          </li>
+          <li><strong>Step 6: Analyze the Performance Data</strong><br>
+            Scroll down to the analytics dashboard. Here, you will find comprehensive data plots showing exactly how the total thickness and the instantaneous growth rate changed as time progressed.
+          </li>
+        </ul>
+
+        <h3>🔬 Understanding the Physics: Deal-Grove vs. Massoud</h3>
+        <p>Why do we have a <strong>Model Compare</strong> tab? Because physics changes at the nanoscale!</p>
+        <ul style="padding-left: 1.5rem; line-height: 1.7;">
+           <li><strong>The Deal-Grove Model (1965):</strong> This is the classic "Linear-Parabolic" model. It works perfectly for normal, thick oxides. It states that initially, growth is limited by the chemical reaction (Linear), but as the oxide gets thicker, growth slows down radically because the gas has to slowly diffuse through the existing solid oxide (Parabolic).</li>
+           <li><strong>The Problem:</strong> For extremely thin oxides (< 30nm), Deal-Grove is scientifically known to be inaccurate. It severely underestimates how fast the layer grows in the first few minutes.</li>
+           <li><strong>The Massoud Model (1985):</strong> Massoud solved this by discovering an exponential "enhancement" factor. If you check the <strong>Model Compare</strong> tab at the bottom, notice that the Massoud line perfectly spikes upward in the first 50nm compared to the flat Deal-Grove curve. That gap is the massoud enhancement!</li>
+        </ul>
+
+        <h3>🤖 Need Personal Tutoring? Ask OxyBot!</h3>
+        <p>If you are confused by any concept, click the purple robot icon in the bottom right corner. <strong>OxyBot is an integrated AI teaching assistant.</strong> It reads your exact current simulation data live and can confidently explain textbook-level physics concepts tailored specifically to the numbers on your screen.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="oxysim_v2.js"></script>
+</body>
+
+</html>
